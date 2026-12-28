@@ -515,6 +515,16 @@ export function createSchoolScene(
     512,
     140
   );
+  const parkingDomeSignTex = createSignTexture(
+    'โดมจอดรถ',
+    undefined,
+    '#f0f9ff',
+    '#1e3a5f',
+    '#3b82f6',
+    maxAniso,
+    512,
+    140
+  );
 
   const registry = createEmptyNightRegistry();
   const clickableProxies: THREE.Mesh[] = [];
@@ -931,10 +941,10 @@ export function createSchoolScene(
 
   // North area beside Auditorium reserved for the relocated Canteen (โรงอาหาร)
 
-  // ==================== WIDE PARKING LOT (ที่จอดรถกว้างๆ ด้านซ้ายใกล้ตึก 2) ====================
+  // ==================== WIDE PARKING LOT (ที่จอดรถกว้างๆ ข้างตึก 3) ====================
   const wideParkingGroup = new THREE.Group();
-  const wpW = 9.8;
-  const wpD = 10.2;
+  const wpW = 26.5;
+  const wpD = 10.6;
   const wpPad = new THREE.Mesh(
     new THREE.BoxGeometry(wpW, 0.06, wpD),
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88 })
@@ -943,31 +953,85 @@ export function createSchoolScene(
   wpPad.receiveShadow = true;
   wideParkingGroup.add(wpPad);
 
-  // Crisp white painted parking bay stripes (two rows facing a central north-south aisle)
+  // Subtle concrete perimeter curbs (leaving east entrance wide open for driving in!)
+  const wpCurbMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.82 });
+  const wpCurbNorth = new THREE.Mesh(new THREE.BoxGeometry(wpW, 0.14, 0.24), wpCurbMat);
+  wpCurbNorth.position.set(0, 0.07, -wpD / 2 + 0.12);
+  wideParkingGroup.add(wpCurbNorth);
+  const wpCurbSouth = new THREE.Mesh(new THREE.BoxGeometry(wpW, 0.14, 0.24), wpCurbMat);
+  wpCurbSouth.position.set(0, 0.07, wpD / 2 - 0.12);
+  wideParkingGroup.add(wpCurbSouth);
+  const wpCurbWest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, wpD), wpCurbMat);
+  wpCurbWest.position.set(-wpW / 2 + 0.12, 0.07, 0);
+  wideParkingGroup.add(wpCurbWest);
+
+  // Crisp white painted parking bay stripes (7 bays North + 7 bays South = 14 car bays + central driving aisle!)
   const stripeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
-  for (let i = 0; i <= 3; i++) {
-    const bz = -3.9 + i * 2.25;
-    for (const bx of [-2.85, 2.85]) {
-      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.02, 0.14), stripeWhiteMat);
-      bayLine.position.set(bx, 0.065, bz);
+  const bayCount = 7;
+  const baySpacing = 2.6;
+  const bayStartX = -11.2;
+  const bayLen = 3.65;
+  const northRowZ = -3.35;
+  const southRowZ = 3.35;
+
+  for (let i = 0; i <= bayCount; i++) {
+    const bx = bayStartX + i * baySpacing;
+    for (const rz of [northRowZ, southRowZ]) {
+      const bayLine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, bayLen), stripeWhiteMat);
+      bayLine.position.set(bx, 0.065, rz);
       wideParkingGroup.add(bayLine);
     }
   }
-  const westEdgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 6.9), stripeWhiteMat);
-  westEdgeLine.position.set(-4.55, 0.065, -0.52);
-  wideParkingGroup.add(westEdgeLine);
-  const eastEdgeLine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 6.9), stripeWhiteMat);
-  eastEdgeLine.position.set(4.55, 0.065, -0.52);
-  wideParkingGroup.add(eastEdgeLine);
+  const totalBayW = bayCount * baySpacing;
+  const bayCenterX = bayStartX + totalBayW / 2;
+  const northBackLine = new THREE.Mesh(new THREE.BoxGeometry(totalBayW + 0.14, 0.02, 0.14), stripeWhiteMat);
+  northBackLine.position.set(bayCenterX, 0.065, northRowZ - bayLen / 2);
+  wideParkingGroup.add(northBackLine);
+  const southBackLine = new THREE.Mesh(new THREE.BoxGeometry(totalBayW + 0.14, 0.02, 0.14), stripeWhiteMat);
+  southBackLine.position.set(bayCenterX, 0.065, southRowZ + bayLen / 2);
+  wideParkingGroup.add(southBackLine);
 
-  // 6 colorful parked low-poly cars across the wide lot beside Building 2
+  // Dashed center driving aisle line (visualizing the spacious lane)
+  for (let dx = -11.0; dx <= 11.0; dx += 2.2) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.02, 0.12), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.72 }));
+    dash.position.set(dx, 0.065, 0);
+    wideParkingGroup.add(dash);
+  }
+
+  // Dedicated scooter / motorcycle parking zone markings on the East end nearest Building 3
+  for (const sz of [northRowZ, southRowZ]) {
+    const boxW = 4.6;
+    const boxD = 3.2;
+    const boxX = 10.3;
+    const edgeN = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.02, 0.12), stripeWhiteMat);
+    edgeN.position.set(boxX, 0.065, sz - boxD / 2);
+    wideParkingGroup.add(edgeN);
+    const edgeS = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.02, 0.12), stripeWhiteMat);
+    edgeS.position.set(boxX, 0.065, sz + boxD / 2);
+    wideParkingGroup.add(edgeS);
+    const edgeW = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, boxD), stripeWhiteMat);
+    edgeW.position.set(boxX - boxW / 2, 0.065, sz);
+    wideParkingGroup.add(edgeW);
+    const edgeE = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, boxD), stripeWhiteMat);
+    edgeE.position.set(boxX + boxW / 2, 0.065, sz);
+    wideParkingGroup.add(edgeE);
+  }
+
+  // 10 colorful parked low-poly cars across the 14 spacious bays (leaving open spaces for realism)
+  const bayX = (idx: number) => bayStartX + (idx + 0.5) * baySpacing;
   const wpCarSpecs: [number, number, number, number][] = [
-    [-2.85, -2.75, Math.PI / 2, 0xffffff],
-    [-2.85, -0.5, Math.PI / 2, 0xfacc15],
-    [-2.85, 1.75, Math.PI / 2, 0x38bdf8],
-    [2.85, -2.75, -Math.PI / 2, 0xf87171],
-    [2.85, -0.5, -Math.PI / 2, 0x34d399],
-    [2.85, 1.75, -Math.PI / 2, 0xe2e8f0],
+    // North row (facing South into aisle)
+    [bayX(0), northRowZ, 0, 0xffffff],
+    [bayX(1), northRowZ, 0, 0x38bdf8],
+    [bayX(3), northRowZ, 0, 0xfacc15],
+    [bayX(4), northRowZ, 0, 0xf87171],
+    [bayX(6), northRowZ, 0, 0xe2e8f0],
+    // South row (facing North into aisle)
+    [bayX(0), southRowZ, Math.PI, 0x34d399],
+    [bayX(2), southRowZ, Math.PI, 0xfb923c],
+    [bayX(3), southRowZ, Math.PI, 0x93c5fd],
+    [bayX(5), southRowZ, Math.PI, 0xfef08a],
+    [bayX(6), southRowZ, Math.PI, 0xf472b6],
   ];
   for (const [cx, cz, ry, col] of wpCarSpecs) {
     const car = createCuteCar(col, registry, false);
@@ -976,25 +1040,33 @@ export function createSchoolScene(
     wideParkingGroup.add(car);
   }
 
-  // 3 parked scooters along the south side nearest Building 2
-  const wpScooterCols = [0xf59e0b, 0x0ea5e9, 0xec4899];
+  // 6 parked scooters neatly arranged on the East motorcycle zone nearest Building 3
+  const wpScooterCols = [0xf59e0b, 0x0ea5e9, 0xec4899, 0x10b981, 0x6366f1, 0xef4444];
   wpScooterCols.forEach((scCol, i) => {
     const sc = createScooter(scCol);
-    sc.rotation.y = Math.PI;
-    sc.position.set(-1.35 + i * 1.35, 0.06, 4.1);
+    const isNorth = i < 3;
+    const colIdx = i % 3;
+    sc.rotation.y = isNorth ? 0 : Math.PI;
+    sc.position.set(8.95 + colIdx * 1.35, 0.06, isNorth ? northRowZ : southRowZ);
     wideParkingGroup.add(sc);
   });
 
-  // Two night parking lamp posts illuminating the wide lot
-  for (const lx of [-4.6, 4.6]) {
-    const pLamp = createStreetLamp(registry, glowTex, true);
-    pLamp.rotation.y = lx < 0 ? 0 : Math.PI;
+  // 4 night parking lamp posts illuminating the spacious lot evenly
+  const lampSpots: [number, number, number][] = [
+    [-12.4, -4.85, 0],
+    [12.4, -4.85, Math.PI],
+    [-12.4, 4.85, 0],
+    [12.4, 4.85, Math.PI],
+  ];
+  for (const [lx, lz, ry] of lampSpots) {
+    const pLamp = createStreetLamp(registry, glowTex, lx > 0 || lz < 0);
+    pLamp.rotation.y = ry;
     pLamp.scale.setScalar(0.84);
-    pLamp.position.set(lx, 0, -4.6);
+    pLamp.position.set(lx, 0, lz);
     wideParkingGroup.add(pLamp);
   }
 
-  wideParkingGroup.position.set(-17.9, 0.08, -0.8);
+  wideParkingGroup.position.set(-26.8, 0.08, -1.6);
   scene.add(wideParkingGroup);
   registerClickable(wideParkingGroup, 'westParking', wpW + 1, 3.5, wpD + 1, 1.8);
 
@@ -1632,9 +1704,177 @@ export function createSchoolScene(
     wg.position.set(x, 0.08, z);
     scene.add(wg);
   };
-  addYellowWorkshop(-31, 13, 6.2, 13.5);
   addYellowWorkshop(-33.5, 25, 11.5, 5.5);
   addYellowWorkshop(-32.5, 34, 6.2, 12);
+
+  // ==================== BEHIND BUILDING 3: โดมจอดรถแบบมีร่ม (Shaded Covered Parking Dome) ====================
+  const rearDomeGroup = new THREE.Group();
+  const rdW = 12.8;
+  const rdD = 15.0;
+  const rdLegH = 3.85;
+
+  // Shaded concrete parking slab
+  const rdPad = new THREE.Mesh(
+    new THREE.BoxGeometry(rdW, 0.06, rdD),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88 })
+  );
+  rdPad.position.y = 0.03;
+  rdPad.receiveShadow = true;
+  rearDomeGroup.add(rdPad);
+
+  // White parking bay markings (2 rows of 4 car bays facing central N-S aisle)
+  const rdLineMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.78 });
+  const rdBayCount = 4;
+  const rdBayStep = 2.55;
+  const rdStartZ = -3.85;
+  const rdBayLen = 3.6;
+  const rdWestX = -3.65;
+  const rdEastX = 3.65;
+
+  for (let i = 0; i <= rdBayCount; i++) {
+    const bz = rdStartZ + i * rdBayStep;
+    for (const bx of [rdWestX, rdEastX]) {
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(rdBayLen, 0.02, 0.14), rdLineMat);
+      ln.position.set(bx, 0.065, bz);
+      rearDomeGroup.add(ln);
+    }
+  }
+  const rdTotalLen = rdBayCount * rdBayStep;
+  const rdMidZ = rdStartZ + rdTotalLen / 2;
+  for (const ex of [rdWestX - rdBayLen / 2, rdEastX + rdBayLen / 2]) {
+    const backLn = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, rdTotalLen + 0.14), rdLineMat);
+    backLn.position.set(ex, 0.065, rdMidZ);
+    rearDomeGroup.add(backLn);
+  }
+  // Dashed yellow aisle line running north-south through the covered dome
+  const rdDashMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.72 });
+  for (let dz = -6.0; dz <= 6.2; dz += 2.1) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 1.05), rdDashMat);
+    dash.position.set(0, 0.065, dz);
+    rearDomeGroup.add(dash);
+  }
+
+  // Steel support columns along West & East edges + arched truss ribs
+  const rdSteelMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.44,
+    metalness: 0.66,
+  });
+  for (let i = 0; i <= 4; i++) {
+    const pz = -rdD / 2 + 0.9 + (i / 4) * (rdD - 1.8);
+    for (const px of [-rdW / 2 + 0.65, rdW / 2 - 0.65]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, rdLegH, 0.28), rdSteelMat);
+      col.position.set(px, rdLegH / 2, pz);
+      col.castShadow = true;
+      rearDomeGroup.add(col);
+    }
+    // Cross tie-bar underneath vault arch
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(rdW - 1.3, 0.16, 0.18), rdSteelMat);
+    tie.position.set(0, rdLegH - 0.12, pz);
+    rearDomeGroup.add(tie);
+  }
+
+  // Curved steel-blue barrel-vault parking dome roof (โดมหลังคาโค้งกันแดดกันฝน)
+  const rdVaultR = rdW * 0.64;
+  const rdSpan = Math.asin(Math.min(0.95, (rdW / 2 + 0.45) / rdVaultR)) * 2;
+  const rdShape = new THREE.Shape();
+  const rdSegs = 16;
+  const rdThick = 0.26;
+  for (let i = 0; i <= rdSegs; i++) {
+    const a = Math.PI / 2 - rdSpan / 2 + (i / rdSegs) * rdSpan;
+    const x = Math.cos(a) * rdVaultR;
+    const y = Math.sin(a) * rdVaultR;
+    if (i === 0) rdShape.moveTo(x, y);
+    else rdShape.lineTo(x, y);
+  }
+  for (let i = rdSegs; i >= 0; i--) {
+    const a = Math.PI / 2 - rdSpan / 2 + (i / rdSegs) * rdSpan;
+    const x = Math.cos(a) * (rdVaultR - rdThick);
+    const y = Math.sin(a) * (rdVaultR - rdThick);
+    rdShape.lineTo(x, y);
+  }
+  rdShape.closePath();
+
+  const rdVaultGeo = new THREE.ExtrudeGeometry(rdShape, {
+    depth: rdD + 0.8,
+    bevelEnabled: false,
+  });
+  rdVaultGeo.translate(0, 0, -(rdD + 0.8) / 2);
+  const rdEdgeY = Math.cos(rdSpan / 2) * rdVaultR;
+  rdVaultGeo.translate(0, rdLegH - rdEdgeY, 0);
+  rdVaultGeo.computeVertexNormals();
+
+  const rdRoofMat = new THREE.MeshStandardMaterial({
+    color: 0x4f7fa3, // Clean sky-steel blue parking dome roof
+    roughness: 0.48,
+    metalness: 0.22,
+    flatShading: true,
+  });
+  const rdRoof = new THREE.Mesh(rdVaultGeo, rdRoofMat);
+  rdRoof.castShadow = true;
+  rdRoof.receiveShadow = true;
+  rearDomeGroup.add(rdRoof);
+
+  // Subtle decorative trim fascia on North & South arch faces + crisp "โดมจอดรถ" sign on North entrance
+  const rdSignMat = new THREE.MeshStandardMaterial({
+    map: parkingDomeSignTex,
+    emissiveMap: parkingDomeSignTex,
+    emissive: 0xdbeafe,
+    emissiveIntensity: 0,
+    roughness: 0.38,
+  });
+  registry.signEmissiveMaterials.push(rdSignMat);
+  const rdSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.0), rdSignMat);
+  rdSign.rotation.y = Math.PI;
+  rdSign.position.set(0, rdLegH + 0.45, -rdD / 2 - 0.45);
+  rearDomeGroup.add(rdSign);
+
+  // 6 cute parked cars sheltered comfortably inside the shaded dome
+  const rdBayZ = (idx: number) => rdStartZ + (idx + 0.5) * rdBayStep;
+  const rdCars: [number, number, number, number][] = [
+    [rdWestX, rdBayZ(0), Math.PI / 2, 0xffffff],
+    [rdWestX, rdBayZ(2), Math.PI / 2, 0x38bdf8],
+    [rdWestX, rdBayZ(3), Math.PI / 2, 0xfacc15],
+    [rdEastX, rdBayZ(0), -Math.PI / 2, 0xf87171],
+    [rdEastX, rdBayZ(1), -Math.PI / 2, 0x34d399],
+    [rdEastX, rdBayZ(3), -Math.PI / 2, 0xe2e8f0],
+  ];
+  for (const [cx, cz, ry, col] of rdCars) {
+    const car = createCuteCar(col, registry, false);
+    car.position.set(cx, 0.06, cz);
+    car.rotation.y = ry;
+    rearDomeGroup.add(car);
+  }
+
+  // 3 scooters tucked cleanly near the North entrance inside the shade
+  const rdScooterCols = [0xf59e0b, 0xec4899, 0x0ea5e9];
+  rdScooterCols.forEach((scCol, i) => {
+    const sc = createScooter(scCol);
+    sc.rotation.y = 0;
+    sc.position.set(-4.2 + i * 1.4, 0.06, -5.75);
+    rearDomeGroup.add(sc);
+  });
+
+  // Warm overhead dome ceiling lights glowing softly at night
+  for (const lz of [-3.8, 1.2, 5.2]) {
+    const lmMat = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7,
+      emissive: 0xffe4a0,
+      emissiveIntensity: 0,
+    });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 0.55), lmMat);
+    strip.position.set(0, rdLegH + 0.85, lz);
+    rearDomeGroup.add(strip);
+    registry.domeLightMeshes.push(lmMat);
+  }
+  const rdPt = new THREE.PointLight(0xffe0b2, 0, 22, 1.35);
+  rdPt.position.set(0, rdLegH + 0.25, 0);
+  rearDomeGroup.add(rdPt);
+  registry.domePointLights.push(rdPt);
+
+  rearDomeGroup.position.set(-34.0, 0.08, 13.5);
+  scene.add(rearDomeGroup);
+  registerClickable(rearDomeGroup, 'rearParkingDome', rdW + 1, 7.2, rdD + 1, 3.6);
 
   // ==================== SOUTH: โดมอเนกประสงค์ (Giant Curved Brick-Orange Roof!) ====================
   const domeGroup = new THREE.Group();
@@ -1807,9 +2047,8 @@ export function createSchoolScene(
     // Along East fence next to ซอยสุขาภิบาล 10
     [22.8, -23, 1.0], [22.8, -14, 0.94], [22.8, -5, 1.04], [22.8, 4, 0.92],
     [22.8, 13, 1.02], [22.8, 22, 0.96], [22.8, 31, 1.0], [22.8, 41, 0.95],
-    // Between west side plaza and football track + lush shade trees on vacated west courtyard
+    // Between west side plaza and football field (cleared west lot for expanded parking!)
     [-13.5, -24, 1.15], [-11.8, -15.5, 0.85], [-13.8, -8.8, 0.78], [-13.5, 11, 0.95], [-13.5, 25, 0.92],
-    [-36.5, -1.2, 0.98], [-29.0, -1.8, 0.88],
     // South border trees along อาคารเรียน 3
     [-26, 56, 1.05], [-20, 62.5, 0.95], [-10, 62.5, 1.02], [0, 62.5, 0.94], [10, 62.5, 1.05], [19, 62.5, 0.96],
     // West & North perimeter greenery
